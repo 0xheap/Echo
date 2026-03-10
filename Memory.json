@@ -1,1 +1,88 @@
-[]
+[
+    {
+        "role": "user",
+        "content": "hi"
+    },
+    {
+        "role": "user",
+        "content": "hi"
+    },
+    {
+        "role": "assistant",
+        "content": "Hello! \ud83d\udc4b I\u2019m Void, your AI software engineer. How can I assist you today?"
+    },
+    {
+        "role": "user",
+        "content": "delete python cache files in here"
+    },
+    {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+            {
+                "index": 0,
+                "id": "chatcmpl-tool-91bde4e52be213df",
+                "type": "function",
+                "function": {
+                    "name": "execute_command",
+                    "arguments": "{\n  \"cmd\": \"ls -R .\"\n}"
+                }
+            }
+        ],
+        "tool_call_id": null
+    },
+    {
+        "role": "tool",
+        "tool_call_id": "chatcmpl-tool-91bde4e52be213df",
+        "name": "execute_command",
+        "content": ".:\nmain.py\nMemory.json\n__pycache__\ntest_tools_logic.py\ntools.json\ntools_logic.py\n\n./__pycache__:\ntools_logic.cpython-313.pyc"
+    },
+    {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+            {
+                "index": 0,
+                "id": "chatcmpl-tool-a1e10fae1a12ae1e",
+                "type": "function",
+                "function": {
+                    "name": "execute_command",
+                    "arguments": "{\n  \"cmd\": \"find . -type d -name '__pycache__' -exec rm -rf {} +\"\n}"
+                }
+            }
+        ],
+        "tool_call_id": null
+    },
+    {
+        "role": "tool",
+        "tool_call_id": "chatcmpl-tool-a1e10fae1a12ae1e",
+        "name": "execute_command",
+        "content": "Command 'find . -type d -name '__pycache__' -exec rm -rf {} +' completed successfully with no output."
+    },
+    {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+            {
+                "index": 0,
+                "id": "chatcmpl-tool-aae01359b940a20b",
+                "type": "function",
+                "function": {
+                    "name": "execute_command",
+                    "arguments": "{\n  \"cmd\": \"find . -type f -name '*.pyc' -delete\"\n}"
+                }
+            }
+        ],
+        "tool_call_id": null
+    },
+    {
+        "role": "tool",
+        "tool_call_id": "chatcmpl-tool-aae01359b940a20b",
+        "name": "execute_command",
+        "content": "Command 'find . -type f -name '*.pyc' -delete' completed successfully with no output."
+    },
+    {
+        "role": "assistant",
+        "content": "I\u2019ve removed all Python cache files in this workspace:\n\n- Deleted every `__pycache__` directory.\n- Deleted all `*.pyc` compiled byte\u2011code files.\n\nYour project directory should now be free of Python cache artifacts. Let me know if there\u2019s anything else you\u2019d like to clean up or work on!"
+    }
+]

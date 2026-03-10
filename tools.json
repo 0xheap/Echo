@@ -260,5 +260,87 @@
       },
       "required": ["action"]
     }
+  },
+  {
+    "name": "fetch_webpage_dynamic",
+    "description": "Uses a headless browser to open a URL, wait for JavaScript execution, and extract text. Essential for modern Single Page Applications (React, Vue, etc) that require rendering.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The full URL to visit."
+        },
+        "headless": {
+          "type": "boolean",
+          "description": "Whether to run the browser headlessly. Defaults to true."
+        },
+        "wait_time": {
+          "type": "integer",
+          "description": "Seconds to wait after networkidle for JS to render text. Default 2."
+        }
+      },
+      "required": ["url"]
+    }
+  },
+  {
+    "name": "apply_patch",
+    "description": "Applies a standard unified diff patch to the filesystem. Useful for modifying multiple files or making non-consecutive edits safely.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "patch_content": {
+          "type": "string",
+          "description": "The unified diff string to apply. Must contain valid diff syntax with '---' and '+++' headers."
+        },
+        "base_dir": {
+          "type": "string",
+          "description": "The base directory to apply the patch from. Defaults to the current directory '.'"
+        }
+      },
+      "required": ["patch_content"]
+    }
+  },
+  {
+    "name": "get_file_structure",
+    "description": "Parses a python file and returns its structure (classes, functions, and docstrings) without reading the entire file content. Useful for quickly understanding the skeleton of a large file.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "filepath": {
+          "type": "string",
+          "description": "The path to the python file to analyze."
+        }
+      },
+      "required": ["filepath"]
+    }
+  },
+  {
+    "name": "execute_interactive_command",
+    "description": "Spawns a command in a pseudoterminal (PTY) and automatically provides responses when it sees expected prompts. Useful for commands that ask [y/N], require passwords, or need interaction.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "type": "string",
+          "description": "The command string to execute."
+        },
+        "expected_prompts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of strings to expect in the output as prompts (e.g. ['password:', 'Are you sure? [y/N]'])."
+        },
+        "responses": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of responses to send when the corresponding prompt is seen."
+        },
+        "timeout": {
+          "type": "integer",
+          "description": "Seconds to wait for a prompt before timing out. Defaults to 5."
+        }
+      },
+      "required": ["cmd", "expected_prompts", "responses"]
+    }
   }
 ]

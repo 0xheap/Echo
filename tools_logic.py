@@ -7,6 +7,9 @@ import requests
 from bs4 import BeautifulSoup
 from ddgs import DDGS
 from pathlib import Path
+from playwright.sync_api import sync_playwright
+import tempfile
+import pexpect
 
 # 1. Math Function using 'operator' module
 def math_operation(numbers, operation_symbol):
@@ -334,3 +337,175 @@ def git_manager(action: str, repo_path: str = ".", args: str = "") -> str:
             
     except Exception as e:
         return f"Git execution failed: {str(e)}"
+
+# 8. Advanced Web Scraping & Interaction
+def fetch_webpage_dynamic(url: str, headless: bool = True, wait_time: int = 2) -> str:
+    """
+    Uses Playwright to open a browser, load the page, wait for JavaScript execution,
+    and extract the text content. Useful for modern SPAs.
+    """
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=headless)
+            page = browser.new_page()
+            
+            # Navigate to the URL
+            page.goto(url, wait_until="networkidle", timeout=15000)
+            
+            # Wait a little longer for any dynamic text to render
+            page.wait_for_timeout(wait_time * 1000)
+            
+            # Extract readable text from the body
+            # We can use javascript evaluation to pull out innerText cleanly
+            text = page.evaluate("document.body.innerText")
+            
+            browser.close()
+            
+            if not text:
+                return "Page loaded but no text found."
+                
+            # Limit arbitrary large outputs
+            return text[:5000] + ("..." if len(text) > 5000 else "")
+            
+    except Exception as e:
+        return f"Error fetching dynamic webpage: {str(e)}"
+
+# 9. Multi-File Patching (Unified Diff)
+def apply_patch(patch_content: str, base_dir: str = ".") -> str:
+    """
+    Applies a standard unified diff patch to the filesystem.
+    This allows modifying multiple files or multiple non-consecutive lines at once safely.
+    """
+    try:
+        path = Path(base_dir).resolve()
+        if not path.exists() or not path.is_dir():
+            return f"Error: Base directory '{base_dir}' is invalid."
+            
+        # Write the patch to a temporary file
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as tmp:
+            tmp.write(patch_content)
+            tmp_path = tmp.name
+            
+        # Try applying with git apply first (handles new files/deletions well)
+        cmd = f"git apply {tmp_path}"
+        process = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=str(path),
+            capture_output=True,
+            text=True
+        )
+        
+        # If git apply fails (maybe not a git repo), fallback to standard 'patch' command
+        if process.returncode != 0:
+            cmd_fallback = f"patch -p1 < {tmp_path}"
+            process_fallback = subprocess.run(
+                cmd_fallback,
+                shell=True,
+                cwd=str(path),
+                capture_output=True,
+                text=True
+            )
+            
+            os.remove(tmp_path)
+            
+            if process_fallback.returncode != 0:
+                err = process_fallback.stderr.strip() or process_fallback.stdout.strip()
+                return f"Patch failed to apply:\n{err}\n\nGit apply error was: {process.stderr.strip()}"
+            return f"Patch applied successfully using 'patch' command:\n{process_fallback.stdout.strip()}"
+            
+        os.remove(tmp_path)
+        return "Patch applied successfully using 'git apply'."
+        
+    except Exception as e:
+        return f"Error applying patch: {str(e)}"
+
+# 10. Code Structural Intelligence
+def get_file_structure(filepath: str) -> str:
+    """
+    Parses a python file and returns its structure (classes, functions, and docstrings)
+    without reading the entire file content. Useful for getting the \"skeleton\" of a file.
+    """
+    try:
+        path = Path(filepath).resolve()
+        if not path.is_file():
+            return f"Error: '{filepath}' is not a valid file."
+            
+        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+            source = f.read()
+            
+        try:
+            tree = ast.parse(source, filename=filepath)
+        except SyntaxError as e:
+            return f"SyntaxError preventing structure analysis in {filepath} at line {e.lineno}: {e.msg}"
+            
+        structure = []
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef):
+                docstring = ast.get_docstring(node)
+                doc_str = f"  \"\"\"{docstring}\"\"\"\n" if docstring else ""
+                structure.append(f"class {node.name}(...):\n{doc_str}")
+                
+                for item in node.body:
+                    if isinstance(item, ast.FunctionDef) or isinstance(item, ast.AsyncFunctionDef):
+                        func_doc = ast.get_docstring(item)
+                        fdoc_str = f"    \"\"\"{func_doc}\"\"\"\n" if func_doc else ""
+                        prefix = "async " if isinstance(item, ast.AsyncFunctionDef) else ""
+                        structure.append(f"  {prefix}def {item.name}(...):\n{fdoc_str}")
+                        
+            elif isinstance(node, ast.FunctionDef) or isinstance(node, ast.AsyncFunctionDef):
+                docstring = ast.get_docstring(node)
+                doc_str = f"  \"\"\"{docstring}\"\"\"\n" if docstring else ""
+                prefix = "async " if isinstance(node, ast.AsyncFunctionDef) else ""
+                structure.append(f"{prefix}def {node.name}(...):\n{doc_str}")
+                
+        if not structure:
+            return "No classes or functions found in file."
+            
+        return "\n".join(structure)
+    except Exception as e:
+        return f"Error analyzing file structure: {str(e)}"
+
+# 11. Interactive Terminal Session
+def execute_interactive_command(cmd: str, expected_prompts: list, responses: list, timeout: int = 5) -> str:
+    """
+    Spawns a command in a pseudoterminal (PTY) and automatically provides responses
+    when it sees expected prompts. Useful for commands that ask [y/N] or require passwords.
+    expected_prompts and responses must be lists of equal length.
+    """
+    if len(expected_prompts) != len(responses):
+        return "Error: expected_prompts and responses must have the same length."
+        
+    try:
+        # spawn the process
+        child = pexpect.spawn(cmd, encoding='utf-8', timeout=timeout)
+        output = []
+        
+        for prompt, response in zip(expected_prompts, responses):
+            # Wait for the prompt
+            idx = child.expect([prompt, pexpect.EOF, pexpect.TIMEOUT])
+            output.append(child.before)
+            
+            if idx == 0:
+                # We saw the prompt, send the response
+                 output.append(child.match.group(0)) # Add the matched prompt to output
+                 child.sendline(response)
+            elif idx == 1:
+                return f"Process ended unexpectedly before seeing '{prompt}'.\nOutput so far:\n{''.join(output)}"
+            elif idx == 2:
+                return f"Timed out waiting for '{prompt}'.\nOutput so far:\n{''.join(output)}"
+                
+        # Wait for the process to finish
+        child.expect(pexpect.EOF)
+        output.append(child.before)
+        child.close()
+        
+        full_output = "".join([o for o in output if o])
+        
+        if child.exitstatus == 0:
+            return f"Interactive command completed successfully:\n{full_output}"
+        else:
+            return f"Interactive command failed (Exit {child.exitstatus}):\n{full_output}"
+            
+    except Exception as e:
+        return f"Error executing interactive command: {str(e)}"

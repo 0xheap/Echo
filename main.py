@@ -13,7 +13,8 @@ from tools_logic import (
     read_file, write_file, replace_in_file, insert_lines,
     list_directory, search_in_files, get_file_info,
     fetch_webpage, search_web, check_python_syntax,
-    git_manager
+    git_manager, fetch_webpage_dynamic, apply_patch,
+    get_file_structure, execute_interactive_command
 )
 
 class Config(Enum):
@@ -35,7 +36,11 @@ fns_map = {
     "fetch_webpage": fetch_webpage,
     "search_web": search_web,
     "check_python_syntax": check_python_syntax,
-    "git_manager": git_manager
+    "git_manager": git_manager,
+    "fetch_webpage_dynamic": fetch_webpage_dynamic,
+    "apply_patch": apply_patch,
+    "get_file_structure": get_file_structure,
+    "execute_interactive_command": execute_interactive_command
 }
 
 def LoadTools() -> List:
@@ -112,12 +117,16 @@ def main() -> None:
         history.append({"role": "user", "content": msg})
         
         # --- INITIAL REQUEST ---
-        response = requester(history, tools_schema)
+        with console.status("[bold green]Thinking...[/bold green]", spinner="dots"):
+            response = requester(history, tools_schema)
         
         try:
             # We loop to allow the LLM to take multiple consecutive independent steps
             while True:
-                response = requester(history, tools_schema)
+                # Refresh response in the loop
+                with console.status("[bold green]Thinking...[/bold green]", spinner="dots"):
+                    response = requester(history, tools_schema)
+                    
                 message = response['choices'][0]['message']
                 
                 # If there are tool calls, we execute them and append the results
@@ -127,6 +136,7 @@ def main() -> None:
                     for tool_call in message["tool_calls"]:
                         fn_name = tool_call["function"]["name"]
                         fn_args = json.loads(tool_call["function"]["arguments"])
+                        console.print(f"[dim yellow]Running tool: {fn_name}[/dim yellow]")
                                                 
                         # Execute the local function
                         if fn_name in fns_map:
